@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Abel N Boby, Data Science Student in Bengaluru</title>
+<meta name="description" content="Abel N Boby, data science and statistics student in Bengaluru. Try a neural network that runs in the page, and see projects in voice agents, language models, maps and computer vision.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0d2b24">
+<link rel="canonical" href="https://abelbobygh.github.io/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://abelbobygh.github.io/">
+<meta property="og:title" content="Abel N Boby, Data Science Student in Bengaluru">
+<meta property="og:description" content="I build AI, then open it up to see how it works.">
+<meta property="og:image" content="https://abelbobygh.github.io/images/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Abel N Boby. I build AI, then open it up to see how it works. Coloured petals show the neurons of a small network.">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Person", "name": "Abel N Boby", "alternateName": "Abel Boby", "url": "https://abelbobygh.github.io/", "image": "https://abelbobygh.github.io/images/abel.jpg", "description": "Data science and statistics student in Bengaluru", "affiliation": {"@type": "CollegeOrUniversity", "name": "CHRIST (Deemed to be University), Bengaluru"}, "sameAs": ["https://www.linkedin.com/in/abel-boby-linked-in", "https://github.com/abelbobyGH"]}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11' fill='%23ffd04a'/%3E%3C/svg%3E">
+<link rel="preload" href="public-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js')</script>
+<script src="data.js" defer></script>
+<script src="metro-walks.js" defer></script>
+<script src="capstone-data.js" defer></script>
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#projects">Skip to projects</a>
+
+<header class="top">
+  <nav class="wrap" aria-label="Main">
+    <a class="to-capstone" href="#capstone">Capstone</a>
+    <a href="#projects">Projects</a>
+    <a class="name" href="#top">Abel N Boby</a>
+    <a href="#about">About</a>
+    <a href="#contact">Contact</a>
+  </nav>
+</header>
+
+<main id="top">
+
+  <!-- The opening and the capstone share one canvas (.sky). It stays in place while the steps scroll over it. -->
+  <div class="stage">
+    <div class="steps">
+
+      <section class="step hero">
+        <div class="say">
+          <h1>I build AI, then open it up to see how it&nbsp;works.</h1>
+          <p class="big">Final-year data science and statistics student at CHRIST University, Bengaluru.</p>
+          <p class="act"><a class="button" href="#capstone">Try the network</a></p>
+          <p class="note live">Each petal is a neuron in my capstone network.<br>Right now it is working out <span class="q">456 + 789</span>.</p>
+        </div>
+      </section>
+
+      <section class="step" id="capstone">
+        <div class="say">
+          <h2>Inside a network that does arithmetic</h2>
+          <p>For our capstone, Devika CK, Hanna Steve and I trained a small neural network to add, subtract and multiply. Then we took it apart to see how it does it.</p>
+          <p>This is the trained network, running in your browser. Change the sum and watch which of its 1,024 neurons fire.</p>
+        </div>
+      </section>
+
+      <section class="step">
+        <div class="say">
+          <h3>It gets one sum wrong</h3>
+          <p>We checked all 2,010,000 problems it can be given. Only 99&nbsp;+&nbsp;1 fails. The carry has to pass through two nines, and the network answers 0.</p>
+        </div>
+      </section>
+
+      <section class="step">
+        <div class="say">
+          <h3>Neuron 121 causes it</h3>
+          <p>This neuron mostly fires for multiplication. To the network, 99&nbsp;+&nbsp;1 looks enough like a small multiplication to set it off, and it votes for a zero in the hundreds place.</p>
+        </div>
+      </section>
+
+      <section class="step">
+        <div class="say">
+          <h3>Switch it off, and the sum is right</h3>
+          <p>Without neuron 121, 99&nbsp;+&nbsp;1 gives 100 and the other 2,009,999 answers stay correct. Use the switch to compare.</p>
+        </div>
+      </section>
+
+      <section class="step right learn">
+        <div class="say">
+          <h3>Then we watched a network learn</h3>
+          <p>We trained a small transformer to add two numbers and wrap around at 97. These dots are its 97 numbers. Keep scrolling to move through its training.</p>
+          <p>For about 700 epochs it mostly memorises. Then its accuracy on pairs it has never seen jumps from 35% to 95%.</p>
+        </div>
+      </section>
+
+      <section class="step right">
+        <div class="say">
+          <h3>It had built itself clocks</h3>
+          <p>The numbers settle into rough circles, so adding becomes turning a hand. Each line joins a number to the next one.</p>
+          <p>When we removed its five main frequencies, including these three clocks, accuracy fell from 99.8% to 2%.</p>
+          <p class="note">Python, PyTorch, probing, sparse autoencoders</p>
+        </div>
+      </section>
+    </div>
+
+    <div class="sky">
+      <canvas id="net" role="img" aria-label="The capstone neural network drawn as petals. Each petal is a neuron that lights up when it fires."></canvas>
+      <div class="sum" aria-hidden="true"><span class="q">456 + 789</span><span class="ans"></span></div>
+
+      <form class="deck deck-net" autocomplete="off">
+        <div class="try">
+          <input id="a" type="text" inputmode="numeric" enterkeyhint="done" maxlength="3" value="456" aria-label="First number">
+          <div class="ops" role="group" aria-label="Operation">
+            <button type="button" data-op="0" aria-pressed="true" aria-label="Add">+</button>
+            <button type="button" data-op="1" aria-pressed="false" aria-label="Subtract">−</button>
+            <button type="button" data-op="2" aria-pressed="false" aria-label="Multiply">×</button>
+          </div>
+          <input id="b" type="text" inputmode="numeric" enterkeyhint="done" maxlength="3" value="789" aria-label="Second number">
+        </div>
+        <p class="status">Each petal’s colour is the operation it fires for most.</p>
+      </form>
+
+      <div class="deck deck-switch">
+        <button type="button" class="switch" role="switch" aria-checked="true"><span>Neuron 121</span><i></i></button>
+        <p class="status"></p>
+      </div>
+
+      <div class="deck deck-learn">
+        <p class="read"><span>Epoch <b id="ep">0</b></span><span class="k-seen">Seen pairs <b id="seen">0%</b></span><span class="k-new">Unseen pairs <b id="unseen">0%</b></span></p>
+        <svg id="curve" viewBox="0 0 400 80" preserveAspectRatio="none" role="img" aria-label="Accuracy during training. Seen pairs climb steadily to 100%. Unseen pairs stay under 40% until epoch 800, then jump to 96% by epoch 1000."></svg>
+      </div>
+
+      <div class="deck deck-clock">
+        <div class="ops" role="group" aria-label="Clock">
+          <button type="button" data-clock="0" aria-pressed="true">Clock 1</button>
+          <button type="button" data-clock="1" aria-pressed="false">Clock 9</button>
+          <button type="button" data-clock="2" aria-pressed="false">Clock 37</button>
+        </div>
+        <p class="status" id="clock-note"></p>
+      </div>
+
+      <button type="button" class="pause" aria-label="Pause motion"><i></i></button>
+      <p class="sr" id="live" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <section id="projects" class="voice" aria-labelledby="voice-title">
+    <div class="wrap">
+      <div class="voice-head">
+        <h2 id="voice-title">Voice restaurant manager</h2>
+        <div>
+          <p class="big">Call a restaurant from your browser and talk to it. It books tables, takes takeaway orders and answers allergy questions, with every model running on one computer.</p>
+          <p>The language model can’t save anything by itself. Code checks each booking against what the caller said, then waits for a yes.</p>
+        </div>
+      </div>
+
+      <div class="talk">
+        <ol class="call">
+          <li class="caller" data-stage="1"><b>Caller</b><p>I want a table tomorrow at 7&nbsp;pm under the name Abel.</p></li>
+          <li class="agent"><b>Agent</b><p>Could you please provide your phone number so I can book the table for you?</p></li>
+          <li class="caller" data-stage="2"><b>Caller</b><p>My number is 202-555-0147.</p></li>
+          <li class="check" data-stage="3"><b>Check</b><p>The model filled in 2 people. The caller never said that, so the booking is refused.</p></li>
+          <li class="agent"><b>Agent</b><p>Could you tell me the number of people?</p></li>
+          <li class="caller" data-stage="4"><b>Caller</b><p>There are three of us.</p></li>
+          <li class="agent"><b>Agent</b><p>That’s a table for 3 people on Thursday 7 January at 7:00&nbsp;pm, under the name Abel, phone number 2 0 2 5 5 5 0 1 4 7. Is that right?</p></li>
+          <li class="caller" data-stage="5"><b>Caller</b><p>Yes, that’s right.</p></li>
+          <li class="agent"><b>Agent</b><p>You’re booked: a table for 3 people on Thursday 7 January at 7:00&nbsp;pm, under the name Abel. Is there anything else?</p></li>
+        </ol>
+
+        <div class="slip" data-stage="5" aria-hidden="true">
+          <p class="slip-title">What the caller has said</p>
+          <dl>
+            <div><dt>Name</dt><dd data-from="1">Abel</dd></div>
+            <div><dt>Time</dt><dd data-from="1">Tomorrow, 7 pm</dd></div>
+            <div><dt>Phone</dt><dd data-from="2">202-555-0147</dd></div>
+            <div><dt>People</dt><dd class="people"><s>2</s><span data-from="4">3</span></dd></div>
+          </dl>
+          <p class="slip-state"><span data-at="wait">Not saved</span><span data-at="no">Refused: 2 was a guess</span><span data-at="yes">Saved</span></p>
+        </div>
+      </div>
+
+      <p class="note">One of my 20 scripted test calls, with a made-up phone number. The system got all 20 right, though it was tuned on those same calls. Built with Python, Whisper, Qwen3 4B, Kokoro and SQLite.</p>
+    </div>
+  </section>
+
+  <section class="compare" aria-labelledby="compare-title">
+    <div class="wrap">
+      <h2 id="compare-title">LLM Compare &amp; Combine</h2>
+      <p class="big">Ask one question, read three models’ answers side by side, then merge them into a single answer with the disagreements flagged.</p>
+
+      <table class="plot" data-play>
+        <caption>Accuracy on 100 questions</caption>
+        <thead class="sr"><tr><th scope="col">System</th><th scope="col">Accuracy</th><td></td><th scope="col">95% confidence interval</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Majority vote</th><td class="val">85%</td><td class="mark" aria-hidden="true"><i style="--v:85;--lo:78;--hi:92"></i></td><td class="ci">78 to 92</td></tr>
+          <tr class="ours"><th scope="row">Combined answer</th><td class="val">84%</td><td class="mark" aria-hidden="true"><i style="--v:84;--lo:76;--hi:91"></i></td><td class="ci">76 to 91</td></tr>
+          <tr><th scope="row">Gemini 3.5 Flash-Lite</th><td class="val">84%</td><td class="mark" aria-hidden="true"><i style="--v:84;--lo:76;--hi:91"></i></td><td class="ci">76 to 91</td></tr>
+          <tr><th scope="row">GPT-OSS 120B</th><td class="val">73%</td><td class="mark" aria-hidden="true"><i style="--v:73;--lo:64;--hi:81"></i></td><td class="ci">64 to 81</td></tr>
+          <tr><th scope="row">Qwen 3.8 27B</th><td class="val">63%</td><td class="mark" aria-hidden="true"><i style="--v:63;--lo:53;--hi:72"></i></td><td class="ci">53 to 72</td></tr>
+        </tbody>
+        <tfoot aria-hidden="true"><tr><td></td><td></td><td class="axis"><span>50%</span><span>75%</span><span>100%</span></td><td class="ci"></td></tr></tfoot>
+      </table>
+
+      <div class="verdict">
+        <h3>Merging did not beat the best model.</h3>
+        <div>
+          <p>It clearly beat two of the three, but cost 4.4 times as much per question.</p>
+          <p class="note">Lines show 95% confidence intervals. 26 of Qwen’s answers ended without a final choice and count as wrong. Built with Python, FastAPI, SQLite, Gemini and Groq.</p>
+          <p><a class="button" href="https://github.com/abelbobyGH/llm-compare-combine">View the code<span class="sr"> for LLM Compare and Combine</span></a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="metro" aria-labelledby="metro-title">
+    <div class="metro-head">
+      <h2 id="metro-title">How far is the metro?</h2>
+      <p class="big"><span class="needs-js">Drop a pin on Bengaluru to see the real walk to the nearest open station.</span> I worked out the shortest route along 16,000 km of streets.</p>
+    </div>
+
+    <div class="map needs-js" data-play tabindex="0" role="application" aria-label="Map of the Bengaluru metro. Use the arrow keys to move the pin."></div>
+
+    <div class="metro-try">
+      <div class="needs-js">
+        <p class="from">From CHRIST University</p>
+        <p class="nearest"></p>
+        <p class="away"></p>
+        <p class="then"></p>
+        <canvas class="close" aria-hidden="true"></canvas>
+        <p class="sr" id="metro-live" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <div class="metro-zones">
+      <div class="needs-js">
+        <div class="reach" role="group" aria-label="Circle around each station">
+          <button type="button" data-km="0.5" aria-pressed="false">500 m</button>
+          <button type="button" data-km="1" aria-pressed="true">1 km</button>
+          <button type="button" data-km="2" aria-pressed="false">2 km</button>
+        </div>
+        <p class="inside"></p>
+        <p class="share"></p>
+      </div>
+      <p class="note">Distances on this small map are approximate. Times assume 4.8 km/h, without crossings or stairs. The dashed part of the Pink Line was not open in December 2026, so it isn’t counted. This began as a geospatial course project that only drew circles. The full version is built with Python, SciPy and WebGL. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>
+    </div>
+  </section>
+
+  <section class="vision" aria-labelledby="vision-title">
+    <div class="vision-head">
+      <h2 id="vision-title">VisionAI</h2>
+      <p class="big">A web app that finds and labels 80 kinds of object in your photos, and keeps a private history for each person.</p>
+    </div>
+
+    <div class="photo" data-play>
+      <img src="images/bus.jpg" width="810" height="1080" loading="lazy" alt="A blue and white electric bus on a city street, with people walking past it">
+      <div class="boxes" aria-hidden="true"></div>
+    </div>
+
+    <div class="vision-try">
+      <div class="needs-js">
+        <label for="conf">Minimum confidence <output id="conf-out" for="conf">50%</output></label>
+        <input id="conf" type="range" min="10" max="95" step="5" value="50">
+        <p class="found" aria-live="polite"><b>4 objects found.</b> <span>Drag below 30% to see where it slips up.</span></p>
+        <ul class="hits" aria-label="Objects found"></ul>
+      </div>
+      <p class="note">These are the app’s own model and its results for this sample photo. Built with Django, YOLOv8, OpenCV and MySQL. Sample photo from <a href="https://github.com/ultralytics/ultralytics">Ultralytics</a>.</p>
+      <p><a class="button" href="https://github.com/abelbobyGH/VisionAI-Object-Detection">View the code<span class="sr"> for VisionAI</span></a></p>
+    </div>
+  </section>
+
+  <section class="pets" aria-labelledby="pets-title">
+    <div class="wrap">
+      <div class="pets-head">
+        <h2 id="pets-title">What breed is&nbsp;it?</h2>
+        <p class="big">Guess first. Then see what my pet classifier said, and which part of the photo pointed to its answer.</p>
+      </div>
+
+      <div class="quiz">
+        <div class="pet">
+          <img src="images/bengal.jpg" width="500" height="375" loading="lazy" alt="A brown spotted cat’s head against a bright blue background">
+          <canvas width="112" height="84" aria-hidden="true"></canvas>
+        </div>
+        <div class="guess needs-js">
+          <p class="count">Photo 1 of 4</p>
+          <div class="options" role="group" aria-label="Your guess"></div>
+          <p class="told" aria-live="polite"></p>
+          <p class="next"><button type="button" class="button" hidden>Next photo</button> <button type="button" class="plain" hidden>Hide the heatmap</button></p>
+        </div>
+      </div>
+
+      <div class="verdict">
+        <h3>It went from 79% to 95%, and now finds the cat it always missed.</h3>
+        <div>
+          <p>My first version scored 79% on 3,669 test photos of 37 breeds, but it missed all 88 Bombay cats. The average hid that. I trained a stronger model, and it finds 87 of them.</p>
+          <p>Bull breeds are still hard. It recognises only 65% of American Pit Bull Terriers, and it can be very sure when it’s wrong.</p>
+          <p class="note">I chose two photos it gets right and two it gets wrong. Bright areas pointed most to its answer. Built with Python, PyTorch and ConvNeXt. The first version used TensorFlow and MobileNetV2. Photos from the <a href="https://www.robots.ox.ac.uk/~vgg/data/pets/">Oxford-IIIT Pet Dataset</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, copyright of their owners.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="rain" aria-labelledby="paper-title">
+    <canvas id="rain" aria-hidden="true"></canvas>
+    <div class="wrap">
+      <div class="rain-head">
+        <h2 id="paper-title">Kerala’s rain, day by day</h2>
+        <p class="big">My first paper as lead author compares three statistical models of daily rainfall. The most flexible one, the generalised gamma, fitted best.</p>
+        <p class="cite">A GAMLSS-Based Comparison of Simple and Complex Regression Models for Daily Rainfall in Kerala, India (2019–2024)</p>
+        <p class="note">With Jiju Gillariose and Deepthi Das. ITAI 2026, Springer LNNS 2128, in press.</p>
+      </div>
+      <figure>
+        <p class="day" aria-hidden="true"><b>9 August 2019</b> <span>160.7 mm</span></p>
+        <div class="years" role="img" aria-label="Daily rainfall in Kerala for each year from 2019 to 2023. Little rain falls from January to March. The heaviest rain comes between June and October, and the wettest day is 9 August 2019, with 160.7 millimetres."></div>
+        <figcaption class="note">Each line is one day, and longer means more rain. The drops above follow the same data, so more fall in the wetter weeks. Gaps are days with no value in the India Daily Rainfall Dataset (Kaggle).</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="about" class="about" aria-labelledby="about-title">
+    <div class="wrap">
+      <img src="images/abel.jpg" width="400" height="400" loading="lazy" alt="Abel N Boby, smiling, in a grey suit and black tie in a garden">
+      <div class="facts">
+        <h2 id="about-title">About</h2>
+        <div>
+          <h3>Education</h3>
+          <p>B.Sc. Data Science &amp; Statistics (Honours), CHRIST (Deemed to be University), Bengaluru</p>
+          <p class="note">2023 to 2027 (expected)</p>
+        </div>
+        <div>
+          <h3>Experience</h3>
+          <p>Market Research Intern, INI Technologies. I studied the technology behind more than 1,500 company websites, found over 250 sales leads, and wrote a Python scraper that collected over 400 companies from Kochi’s Infopark directory.</p>
+          <p class="note">1 February to 31 March 2026</p>
+        </div>
+        <div class="courses">
+          <h3>Courses</h3>
+          <p>Introduction to Industry 4.0 and Industrial Internet of Things, NPTEL, IIT Kharagpur</p>
+          <p class="note">12 weeks with a supervised exam. Elite certificate with a silver medal, 2024</p>
+          <p>Five IBM cybersecurity courses on Coursera</p>
+          <p class="note">Certificates from 2026: <a href="https://coursera.org/verify/P6JH3HANT6TG">Essentials</a>, <a href="https://coursera.org/verify/NOKUMYJIG6EZ">Tools and attacks</a>, <a href="https://coursera.org/verify/Z3DDFYD6QRAB">Networks</a>, <a href="https://coursera.org/verify/TXN5ANYNEXH8">Databases</a>, <a href="https://coursera.org/verify/C7WV2E3DAT4B">Compliance</a></p>
+          <p>Machine Learning, Internshala Trainings</p>
+          <p class="note">8 weeks online. Grade A, 2025</p>
+          <p>AI/ML for Geodata Analysis, Indian Institute of Remote Sensing, ISRO</p>
+          <p class="note">I took part in this 7.5-hour online course in 2024</p>
+        </div>
+        <div>
+          <h3>Awards and talks</h3>
+          <p>Runner-up, INSIGHTIX, CHRIST University, 2025</p>
+          <p>First prize, Prismatix, Kristu Jayanti College, 2023</p>
+          <p>Presented my rainfall paper online at ITAI 2026, an international conference, March 2026</p>
+        </div>
+        <div>
+          <h3>Tools</h3>
+          <p>Python, PyTorch, TensorFlow, R, SQL, Power BI, Tableau, Excel</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="contact" class="contact" aria-labelledby="contact-title">
+    <canvas id="ring" aria-hidden="true"></canvas>
+    <div class="say">
+      <h2 id="contact-title">Say hello</h2>
+      <p><a class="email" href="mailto:abelnboby2005@gmail.com">abelnboby2005@gmail.com</a></p>
+      <p class="links"><button type="button" class="button copy needs-js"><span aria-live="polite">Copy address</span></button> <a href="https://www.linkedin.com/in/abel-boby-linked-in">LinkedIn</a> <a href="https://github.com/abelbobyGH">GitHub</a></p>
+    </div>
+  </section>
+
+</main>
+</body>
+</html>
