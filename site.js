@@ -1,15 +1,15 @@
-/* Runs the capstone network in the page and draws it. Its weights are in capstone-data.js.
-   The rainfall and photo results are in data.js. */
+/* Runs the page: the lid and its stickers, the calculator network, and each project's demo.
+   The network's weights are in capstone-data.js, and the rainfall and photo results are in data.js. */
 (() => {
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const root = document.documentElement, reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
   const lerp = (a, b, t) => a + (b - a) * t;
   const inOut = t => t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
   const out = t => 1 - (1 - t) ** 4;
-  const TAU = Math.PI * 2, OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
-  let paused = reduced.matches;
+  const TAU = Math.PI * 2, OUT = 'cubic-bezier(0.23, 1, 0.32, 1)', FONT = '"Instrument Sans", sans-serif';
+  const phone = matchMedia('(max-width: 896px)');
 
   const fit = cv => {
     const d = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight, cx = cv.getContext('2d');
@@ -30,25 +30,172 @@
     el.classList.add('on');
     setTimeout(() => el.classList.add('settled'), 900);
   });
+  once($$('.stick'), '0px 0px -10% 0px', el => el.classList.add('on'));
+
+  /* ---------- Every pause button stops and starts all the motion that runs by itself ---------- */
+  let paused = reduced.matches;
+  const pauses = $$('.pause'), onPause = [];
+  const setPaused = v => {
+    paused = v; root.classList.toggle('still', v); onPause.forEach(f => f());
+    pauses.forEach(b => { b.classList.toggle('play', v); b.setAttribute('aria-label', v ? 'Play motion' : 'Pause motion'); });
+  };
+  pauses.forEach(b => { b.onclick = () => setPaused(!paused); });
+
+  /* ---------- The lid turns up on its hinge as you scroll ---------- */
+  const open = $('.open'), lid = $('.lid', open), deck = $('.deck'), shut = $('.shut'), last = $('.lid', shut), work = $('#work');
+  const shade = document.createElement('i'); shade.className = 'shade'; lid.append(shade);
+  let opens = false, p = -1, vh = innerHeight;
+  const DELAY = [120, 0, 260, 190, 330, 70, 300, 150, 380, 440, 520];
+  $$('.key').forEach((k, i) => k.style.setProperty('--k', `${DELAY[i]}ms`));
+  const layout = () => {
+    vh = open.classList.contains('open') && $('.pin').clientHeight && opens ? $('.pin').clientHeight : innerHeight;
+    opens = !reduced.matches && deck.scrollHeight <= innerHeight + 2;
+    root.classList.toggle('opens', opens);
+    if (!opens) { lid.style.transform = deck.style.transform = deck.style.opacity = last.style.transform = ''; lid.classList.remove('gone'); shade.style.opacity = 0; p = -1; }
+    turn();
+  };
+  function turn() {
+    if (!opens) return;
+    const v = clamp(-open.getBoundingClientRect().top / (vh * 0.8));
+    if (v !== p) {
+      p = v;
+      lid.style.transform = p ? `rotateX(${(p * 98).toFixed(2)}deg)` : ''; lid.classList.toggle('gone', p > 0.98);
+      shade.style.opacity = p * 0.5; deck.style.transform = p < 1 ? `scale(${lerp(0.93, 1, p)})` : ''; deck.style.opacity = lerp(0.3, 1, clamp(p * 1.6));
+      if (p > 0.6) deck.classList.add('typed');
+    }
+    const c = clamp(shut.getBoundingClientRect().top / vh);
+    last.style.transform = c > 0.001 ? `rotateX(${(c * 62).toFixed(2)}deg)` : '';
+  }
+  /* A key reached with the Tab key opens the lid first */
+  deck.addEventListener('focusin', () => { if (opens && p < 1) scrollTo({ top: work.getBoundingClientRect().top + scrollY, behavior: 'instant' }); });
+
+  /* ---------- Stickers can be dragged with a mouse. A short press still opens the project. ---------- */
+  let top = 10;
+  $$('.st').forEach(st => {
+    let from = null, x = 0, y = 0, moved = false;
+    st.draggable = false; st.ondragstart = e => e.preventDefault();
+    st.onpointerdown = e => { if (e.pointerType === 'touch' || e.button) return; from = [e.clientX - x, e.clientY - y, e.clientX, e.clientY]; moved = false; st.setPointerCapture(e.pointerId); };
+    st.onpointermove = e => {
+      if (!from || (!moved && Math.hypot(e.clientX - from[2], e.clientY - from[3]) < 6)) return;
+      const r = st.parentElement.getBoundingClientRect(), cx = st.offsetLeft, cy = st.offsetTop; moved = true; st.classList.add('held');
+      x = clamp(e.clientX - from[0], -cx, r.width - cx); y = clamp(e.clientY - from[1], -cy, r.height - cy);
+      st.style.setProperty('--dx', `${x}px`); st.style.setProperty('--dy', `${y}px`);
+    };
+    st.onpointerup = st.onpointercancel = () => { if (moved) st.style.zIndex = Math.min(++top, 19); from = null; st.classList.remove('held'); };
+    st.onclick = e => { if (moved) { e.preventDefault(); moved = false; } };
+  });
+
+  /* ---------- The dock: a small sticker for each project, and a mark on the one you are reading ---------- */
+  const dock = document.createElement('nav'); dock.className = 'dock'; dock.setAttribute('aria-label', 'Go to a project');
+  dock.innerHTML = $$('.key').filter(k => $('img', k)).map(k => `<a href="${k.getAttribute('href')}"><img src="${$('img', k).getAttribute('src')}" width="40" height="40" loading="lazy" alt=""><span>${$('b', k).innerHTML}</span></a>`).join('') + '<a class="text" href="#contact">Say hello</a><a class="all" href="#work">All work</a>';
+  document.body.append(dock);
+  const links = $$('a:not(.text, .all)', dock), parts = links.map(a => $(a.getAttribute('href')));
+  /* On phones and in short windows it shows only while you scroll up, so it never covers what you are reading */
+  let was = scrollY, up = false;
+  const mark = () => {
+    if (Math.abs(scrollY - was) > 4) { up = scrollY < was; was = scrollY; }
+    const h = innerHeight, i = parts.findIndex(s => { const r = s.getBoundingClientRect(); return r.top <= h / 2 && r.bottom > h / 2; });
+    links.forEach((a, n) => { if (n === i) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    dock.classList.toggle('on', (up || (!phone.matches && h >= 780)) && open.getBoundingClientRect().bottom < h * 0.5 && shut.getBoundingClientRect().top > h * 0.7);
+  };
+  let due = false;
+  const onScroll = [turn, mark];
+  const scrolled = () => { if (due) return; due = true; requestAnimationFrame(() => { due = false; onScroll.forEach(f => f()); }); };
+  addEventListener('scroll', scrolled, { passive: true });
+  addEventListener('resize', () => { layout(); scrolled(); });
+  reduced.addEventListener('change', e => { setPaused(e.matches); layout(); });
+  document.fonts?.ready.then(layout);
+
+  /* She dances on the lid once her pictures have loaded */
+  addEventListener('load', () => {
+    if (reduced.matches) return;
+    const im = new Image(); im.src = 'images/stickers/chuvadu-dance.webp';
+    im.decode().then(() => $('.open .s-lady').classList.add('dance')).catch(() => {});
+  });
+
+  /* ---------- Kudukka: the guide you pick changes the phone and the whole section ---------- */
+  const kud = $('.kud'), GUIDES = $$('.guides button');
+  const swap = (box, src) => {
+    const old = $$('img', box).at(-1), im = old.cloneNode(); im.removeAttribute('loading'); im.src = src;
+    im.decode().catch(() => {}).then(() => { if (box.dataset.want !== src) return; im.className = 'fresh'; box.append(im); setTimeout(() => $$('img', box).slice(0, -1).forEach(i => { if (box.lastElementChild === im) i.remove(); }), 320); });
+    box.dataset.want = src;
+  };
+  GUIDES.forEach(b => { b.onclick = () => {
+    const look = b.dataset.look; if (kud.dataset.look === look) return;
+    kud.dataset.look = look; GUIDES.forEach(g => g.setAttribute('aria-pressed', g === b));
+    swap($('.phone'), `images/kudukka/${look}.webp`); swap($('.scene'), `images/kudukka/${look}-place.webp`);
+  }; });
+
+  /* ---------- Kudukka: its own bill splitter, on a made-up bill ---------- */
+  if (!window.KUDUKKA) $$('.split .needs-js, .paper').forEach(e => { e.hidden = true; });
+  else (() => {
+    const { readWho, shareBill, showUnits } = window.KUDUKKA, who = $('#who');
+    const items = [['Cheese Burger', 1, 220], ['Mango Shake', 1, 140], ['Pizza', 2, 700], ['French Fries', 1, 120], ['Fresh Lime Soda', 3, 210]].map(([name, qty, n], i) => ({ id: `i${i}`, name, qty, amount: n * 100 }));
+    const bill = { items, charges: [{ name: 'GST 5%', amount: 6950 }], total: 145950 };
+    const rs = n => `₹${(n / 100).toLocaleString('en-IN', { minimumFractionDigits: n % 100 ? 2 : 0 })}`;
+    const SAY = [who.value, 'Rahul and Thomas split the pizzas, I had the shake and the fries, and everyone shared the rest', 'Rahul had the burger, Thomas had a lassi'];
+    const safe = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), list = a => a.map(l => `${showUnits(l.units)} ${l.item.name}`).join(', ');
+    let n = 0;
+    $('.items tbody').innerHTML = items.map(i => `<tr><td>${i.qty} ${i.name}</td><td>${rs(i.amount)}</td></tr>`).join('') + `<tr><td>GST 5%</td><td>${rs(6950)}</td></tr><tr class="total"><td>Total</td><td>${rs(bill.total)}</td></tr>`;
+    const read = () => {
+      const said = readWho(who.value, items, ['me', 'Rahul', 'Thomas'], []), done = shareBill(bill, said.claims);
+      $('.shares').innerHTML = done.people.map(q => `<li><b>${q.who === 'me' ? 'You' : safe(q.who)}</b><b>${rs(q.total)}</b><span>${safe(list(q.parts))}</span></li>`).join('') || '<li><span>Say who had what, and the shares appear here.</span></li>';
+      const odd = said.unknown.map(u => u.text).filter(Boolean), two = said.unsure.map(u => u.text).filter(Boolean);
+      $('.missed').textContent = [odd.length && `Not on the bill: ${odd.join(', ')}.`, two.length && `This fits more than one item: ${two.join(', ')}.`, done.people.length && done.left.length && `Nobody had: ${list(done.left)}.`].filter(Boolean).join(' ');
+    };
+    let wait; who.oninput = () => { clearTimeout(wait); wait = setTimeout(read, 200); };
+    $('.split form').onsubmit = e => e.preventDefault();
+    $('.another').onclick = () => { n = (n + 1) % SAY.length; who.value = SAY[n]; read(); };
+    read();
+  })();
+
+  /* ---------- Chuvadu: the app's own drawing code ---------- */
+  if (!window.CHUVADU) $$('.chu .needs-js, .stage').forEach(e => { e.hidden = true; });
+  else (() => {
+    const { animate, MOVES, WORDS } = window.CHUVADU, stage = $('.stage'), svg = $('svg', stage), row = $('.moves'), steps = $('.steps');
+    let move = Object.keys(WORDS)[0], lang = 'en', run = null, seen = false, size = '';
+    row.innerHTML = Object.keys(WORDS).map(k => `<button type="button" data-move="${k}"></button>`).join('');
+    const start = () => {
+      const w = stage.clientWidth, h = stage.clientHeight; if (!w) return;
+      run?.pause(); run = animate(svg, { id: move, ...MOVES[move] }, '#f9d98f', { ratio: w / h });
+      /* On wide screens she stands on the right, beside the words */
+      const [x, y, vw, vh] = svg.getAttribute('viewBox').split(' ').map(Number), k = phone.matches ? 1.06 : 1.2, W = vw * k, H = vh * k;
+      svg.setAttribute('viewBox', `${x - (W - vw) / 2 - (phone.matches ? 0 : W * 0.21)} ${y - (H - vh) * 0.45} ${W} ${H}`);
+      if (paused) run.at = 1500;
+      go();
+    };
+    const go = () => { if (!run) return; if (seen && !paused) run.play(); else run.pause(); };
+    const words = () => {
+      $$('button', row).forEach(b => { b.textContent = WORDS[b.dataset.move][lang][0]; b.setAttribute('aria-pressed', b.dataset.move === move); });
+      $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
+      row.lang = steps.lang = lang; steps.innerHTML = WORDS[move][lang][2].map(t => `<li>${t}</li>`).join('');
+      svg.setAttribute('aria-label', `A woman over 50 showing this exercise: ${WORDS[move].en[0]}`);
+    };
+    row.onclick = e => { const b = e.target.closest('button'); if (b) { move = b.dataset.move; words(); start(); } };
+    $$('[data-lang]').forEach(b => { b.onclick = () => { lang = b.dataset.lang; words(); }; });
+    words(); onPause.push(go);
+    new ResizeObserver(() => { const s = `${stage.clientWidth}x${stage.clientHeight}`; if (s !== size) { size = s; start(); } }).observe(stage);
+    new IntersectionObserver(([e]) => { seen = e.isIntersecting; go(); }).observe(stage);
+  })();
 
   /* ---------- The restaurant call: the slip fills in as the caller says things ---------- */
   const slip = $('.slip');
   slip.dataset.stage = 0;
   $$('.call b').forEach(b => { if (b.textContent !== 'Check') b.insertAdjacentHTML('beforeend', '<span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>'); });
-  once($$('.call li'), innerWidth <= 896 ? '0px 0px -34% 0px' : '0px 0px -24% 0px', li => {
+  once($$('.call li'), phone.matches ? '0px 0px -34% 0px' : '0px 0px -24% 0px', li => {
     li.classList.add('on');
     if (li.dataset.stage) slip.dataset.stage = Math.max(slip.dataset.stage, li.dataset.stage);
   });
 
   /* ---------- VisionAI: the slider filters the model's real results ---------- */
   const { boxes = [], rain = [] } = window.SITE || {}, conf = $('#conf'), layer = $('.boxes'), hits = $('.hits');
-  const KEY = { bus: 'var(--add)', person: '#ff8d72', 'stop sign': 'var(--multiply)' };
+  const KEY = { bus: 'var(--yellow)', person: '#ff8d72', 'stop sign': 'var(--sky)' };
   let picked = -1;
   if (!boxes.length) $('.vision .needs-js').hidden = true;
   const pct = v => `${Math.round(v * 100)}%`;
   layer.innerHTML = boxes.map(([name, c, l, t, r, b], i) => `<div class="box${l > 600 ? ' flip' : ''}" style="--key:${KEY[name]};--wait:${[250, 370, 460, 530, 0, 0][i]}ms;left:${l / 8.1}%;top:${t / 10.8}%;width:${(r - l) / 8.1}%;height:${(b - t) / 10.8}%"><span>${name} ${pct(c)}</span></div>`).join('');
   hits.innerHTML = boxes.map(([name, c], i) => `<li><button type="button" aria-pressed="false" data-hit="${i}">${name} ${pct(c)}</button></li>`).join('');
-  const mark = i => { layer.classList.toggle('pick', i >= 0); $$('.box', layer).forEach((b, n) => b.classList.toggle('picked', n === i)); };
+  const show = i => { layer.classList.toggle('pick', i >= 0); $$('.box', layer).forEach((b, n) => b.classList.toggle('picked', n === i)); };
   function sift() {
     const min = conf.value / 100, n = boxes.filter(b => b[1] >= min).length;
     $('#conf-out').textContent = `${conf.value}%`;
@@ -57,12 +204,12 @@
     $('.found span').textContent = min <= 0.25 ? 'It now finds the person half out of the frame, but calls a no-parking sign a stop sign.'
       : min < 0.85 ? 'Drag below 30% to see where it slips up.' : n ? 'A stricter setting drops people who are really there.' : 'It is never this sure about anything in this photo.';
   }
-  function choose(i) { picked = i; $$('button', hits).forEach((b, n) => b.setAttribute('aria-pressed', n === i)); mark(i); }
+  function choose(i) { picked = i; $$('button', hits).forEach((b, n) => b.setAttribute('aria-pressed', n === i)); show(i); }
   if (boxes.length) { conf.oninput = sift; sift(); }
   $$('button', hits).forEach((b, i) => {
     b.onclick = () => choose(picked === i ? -1 : i);
-    b.onpointerenter = e => { if (e.pointerType === 'mouse') mark(i); };
-    b.onpointerleave = () => mark(picked);
+    b.onpointerenter = e => { if (e.pointerType === 'mouse') show(i); };
+    b.onpointerleave = () => show(picked);
   });
 
   /* ---------- Metro: a pin, and the real walk to the closest station that is open ---------- */
@@ -140,7 +287,7 @@
       cx.strokeStyle = color('ink'); cx.lineWidth = 2; cx.setLineDash([2, 6]); trace([at, now.goal]); cx.setLineDash([]); cx.lineWidth = 4; if (now.line.length) trace(now.line);
       const dot = (p, size, fill, edge) => { cx.beginPath(); cx.arc(...px(p), size, 0, 7); cx.fillStyle = fill; cx.fill(); cx.strokeStyle = edge; cx.lineWidth = 3; cx.stroke(); };
       open.forEach(n => dot([S[n][1], S[n][2]], 5, color('land'), color(COLORS[on[n][0]])));
-      dot(at, 7, color('ink'), color('land'));
+      dot(at, 7, color('hot'), color('land'));
     };
 
     const place = (x, y, say) => {
@@ -225,7 +372,7 @@
 
   /* ---------- Rain: one row a year, one line a day, and drops that follow the same data ---------- */
   if (rain.length) (() => {
-    const cv = $('#rain'), box = $('.years'), sec = cv.parentElement, still = document.createElement('canvas');
+    const cv = $('#drops'), box = $('.years'), sec = cv.parentElement, still = document.createElement('canvas');
     const FIRST = Date.UTC(2019, 0, 1), YEARS = [2019, 2020, 2021, 2022, 2023];
     const days = rain.map((v, i) => { const d = new Date(FIRST + i * 864e5), y = d.getUTCFullYear(); return { v: v / 10, d, row: y - 2019, x: (d - Date.UTC(y, 0, 1)) / 864e5 / 366 }; });
     const wet = new Float32Array(366), cnt = new Float32Array(366);
@@ -243,15 +390,15 @@
     const seed = (p, spread) => { p.x = pickDay(); p.z = 0.4 + Math.random() * 0.6; p.y = spread ? Math.random() * T : -30 - Math.random() * 200; p.hit = 0; return p; };
     /* Each line falls from its row, left to right through the year */
     const chart = (cx, t) => {
-      cx.font = `500 ${font}px "Public Sans", sans-serif`; cx.textBaseline = 'middle';
+      cx.font = `500 ${font}px ${FONT}`; cx.textBaseline = 'middle';
       const step = W / 366, lw = Math.max(0.8, step * 0.5);
-      YEARS.forEach((y, r) => { cx.globalAlpha = 1; cx.textAlign = 'left'; cx.fillStyle = '#a9c2b6'; cx.fillText(y, L - (font === 12 ? 34 : 56), T + r * gap + 5); });
+      YEARS.forEach((y, r) => { cx.globalAlpha = 1; cx.textAlign = 'left'; cx.fillStyle = '#d6e0fb'; cx.fillText(y, L - (font === 12 ? 34 : 56), T + r * gap + 5); });
       ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].forEach((m, i) => { if (font === 12 && i % 3) return; cx.fillText(m, L + (Date.UTC(2020, i, 1) - Date.UTC(2020, 0, 1)) / 864e5 / 366 * W, T + 5 * gap + 36); });
       for (const p of days) {
         const x = L + p.x * W, y = T + p.row * gap;
         if (p.v < 0) continue;
         const k = out(clamp((t - p.x * 700 - p.row * 90) / 700)), len = (1.5 + p.v * scale) * k;
-        cx.globalAlpha = 0.35 + Math.min(0.6, p.v / 45); cx.fillStyle = p.v > 60 ? '#ffd04a' : '#cfe6dc';
+        cx.globalAlpha = 0.35 + Math.min(0.6, p.v / 45); cx.fillStyle = p.v > 60 ? '#ffc62b' : '#e4ecff';
         cx.fillRect(x, y, lw, len);
       }
       cx.globalAlpha = 1;
@@ -260,7 +407,7 @@
       const { cx, w, h } = g, t = reduced.matches ? 1e6 : begun ? now - begun : 0;
       cx.clearRect(0, 0, w, h);
       if (!paused) wind += (target - wind) * Math.min(1, dt * 2);
-      cx.strokeStyle = '#cfe6dc'; cx.lineCap = 'round';
+      cx.strokeStyle = '#e4ecff'; cx.lineCap = 'round';
       for (const p of drops) {
         const x = L + p.x * W;
         if (p.hit) {
@@ -279,7 +426,7 @@
         if (!cached) { still.width = cv.width; still.height = cv.height; const c2 = still.getContext('2d'); c2.setTransform(cv.width / w, 0, 0, cv.height / h, 0, 0); chart(c2, 1e6); cached = true; }
         cx.drawImage(still, 0, 0, w, h);
       }
-      if (hover) { const x = L + hover.x * W, y = T + hover.row * gap; cx.fillStyle = '#ffd04a'; cx.fillRect(x - 1, y, Math.max(3, W / 366), 1.5 + Math.max(0, hover.v) * scale); cx.beginPath(); cx.arc(x + 0.5, y, 4, 0, TAU); cx.fill(); }
+      if (hover) { const x = L + hover.x * W, y = T + hover.row * gap; cx.fillStyle = '#ffc62b'; cx.fillRect(x - 1, y, Math.max(3, W / 366), 1.5 + Math.max(0, hover.v) * scale); cx.beginPath(); cx.arc(x + 0.5, y, 4, 0, TAU); cx.fill(); }
     };
     const day = $('.day'), rest = day.innerHTML;
     const point = e => {
@@ -294,9 +441,24 @@
     new ResizeObserver(place).observe(cv); whileSeen(cv, show); document.fonts?.ready.then(() => { cached = false; });
   })();
 
+  /* ---------- Contact: copying the address makes the stickers jump ---------- */
+  (() => {
+    const copy = $('.copy'), label = $('span', copy), HOP = [0, 90, 40, 150, 60, 190, 20, 120]; let back;
+    $$('.shut .st').forEach((s, i) => { s.style.setProperty('--h', `${HOP[i]}ms`); s.addEventListener('animationend', () => s.classList.remove('hop')); });
+    copy.onclick = async () => {
+      let ok = true;
+      try { await navigator.clipboard.writeText($('.email').textContent); } catch { ok = false; }
+      if (ok) $$('.shut .st').forEach(s => s.classList.add('hop')); else getSelection().selectAllChildren($('.email'));
+      label.textContent = ok ? 'Address copied' : 'Press Ctrl+C';
+      clearTimeout(back); back = setTimeout(() => { label.textContent = 'Copy address'; }, 2400);
+    };
+  })();
+
+  setPaused(paused); layout(); mark();
+
   /* ---------- The network: 63 inputs, two layers of 512 neurons, 42 outputs ---------- */
   const D = window.CAPSTONE;
-  if (!D) { document.documentElement.classList.add('no-net'); $('.copy').hidden = true; return; }
+  if (!D) { root.classList.add('no-net'); $('.open .s-flower').innerHTML = '<img src="images/stickers/flower.webp" width="400" height="400" alt="">'; return; }
   const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const L = D.layers.map(l => ({ out: l.out, in: l.in, w: new Int8Array(bytes(l.w).buffer), s: new Float32Array(bytes(l.s).buffer), b: new Float32Array(bytes(l.b).buffer) }));
   const SIGN = ['+', '−', '×'], BAD = 121;
@@ -321,270 +483,175 @@
   }
 
   /* ---------- Petals: 16 rings of 64, grouped by the operation each neuron prefers ---------- */
-  const N = 1024, SPOKES = 64, GROW = 1.085, WIDE = 1.052, R0 = 1 / GROW ** 15.7, DIM = '#a9c2b6';
-  const rgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
-  const COL = ['#ffd04a', '#f4603e', '#c9a4ff'].map(rgb), css = c => `rgb(${c.map(Math.round)})`, CSS = COL.map(css);
-  const mix = (p, q, t) => p.map((v, i) => v + (q[i] - v) * t);
-  const pref = [], ringOf = new Float32Array(N), angOf = new Float32Array(N), radOf = new Float32Array(N), wideOf = new Float32Array(N);
+  const N = 1024, GROW = 1.085, R0 = 1 / GROW ** 15.7, DIM = '#8b939e', INK = '#f2f4f6';
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)), COL = ['#ffc62b', '#ff6a3d', '#5cc8f2'].map(rgb), css = c => `rgb(${c.map(Math.round)})`, CSS = COL.map(css);
+  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  const pref = [], ringOf = new Float32Array(N), angOf = new Float32Array(N), radOf = new Float32Array(N);
   for (let i = 0; i < N; i++) { const r = D.rates.map(q => q[i]); pref[i] = Math.max(...r) ? r.indexOf(Math.max(...r)) : 3; }
   for (const layer of [0, 1]) {
-    Array.from({ length: 512 }, (_, i) => i + layer * 512).sort((p, q) => pref[p] - pref[q] || p - q).forEach((n, slot) => {
-      const ring = slot % 8, spoke = Math.floor(slot / 8);
-      ringOf[n] = ring + layer * 8.7;
-      angOf[n] = (spoke + (ring % 2) / 2) / SPOKES * TAU - Math.PI / 2;
-      radOf[n] = R0 * GROW ** ringOf[n]; wideOf[n] = WIDE ** ringOf[n];
+    Array.from({ length: 512 }, (_, i) => i + layer * 512).sort((a, b) => pref[a] - pref[b] || a - b).forEach((n, slot) => {
+      const ring = slot % 8; ringOf[n] = ring + layer * 8.7; radOf[n] = R0 * GROW ** ringOf[n];
+      angOf[n] = (Math.floor(slot / 8) + (ring % 2) / 2) / 64 * TAU - Math.PI / 2;
     });
   }
-  /* The wide ring leaves a rounded opening just larger than the words inside it */
-  const opening = (el, host) => {
-    const a = el.getBoundingClientRect(), h = host.getBoundingClientRect();
-    return { x: a.left - h.left + a.width / 2, y: a.top - h.top + a.height / 2, hx: Math.max(a.width / 2 + 34, h.width * 0.3), hy: Math.max(a.height / 2 + 40, h.height * 0.25) };
-  };
-  const wideAt = (o, i, th) => {
-    const c = Math.cos(th), s = Math.sin(th), k = wideOf[i] / (Math.abs(c) ** 3 + Math.abs(s) ** 3) ** (1 / 3);
-    return [o.x + c * o.hx * k, o.y + s * o.hy * k, (o.hx + o.hy) / 2 * wideOf[i]];
-  };
-
-  /* ---------- Clock data: each training stage scaled to fill the view ---------- */
-  const fitPts = pts => { const m = 1.32 * pts.reduce((s, p) => s + Math.hypot(...p), 0) / pts.length; return pts.map(p => { const s = Math.max(m, Math.hypot(...p) / 1.1); return [p[0] / s, p[1] / s]; }); };
-  const stages = D.k1.map(fitPts), finals = D.final.map(fitPts), P = 97;
-  const wheel = Array.from({ length: P }, (_, i) => { const t = i / P * 3, k = Math.floor(t); return css(mix(COL[k], COL[(k + 1) % 3], t - k)); });
-  const at = (arr, e) => { let i = 0; while (i < arr.length - 2 && arr[i + 1][0] < e) i++; const p = arr[i], q = arr[i + 1], t = clamp((e - p[0]) / (q[0] - p[0])); return [lerp(p[1], q[1], t), lerp(p[2], q[2], t)]; };
-
-  const svg = $('#curve');
-  const line = c => D.curve.map((p, i) => `${i ? 'L' : 'M'}${(p[0] / 3000 * 400).toFixed(1)} ${(78 - p[c] * 74).toFixed(1)}`).join('');
-  svg.innerHTML = `<clipPath id="till"><rect x="0" y="-5" width="0" height="95"/></clipPath><path class="base" d="M0 78H400"/><g clip-path="url(#till)"><path d="${line(1)}" stroke="#c9a4ff"/><path d="${line(2)}" stroke="#ffd04a"/></g>`;
-  const till = $('rect', svg);
-
-  /* ---------- State ---------- */
-  const cv = $('#net'), sky = $('.sky'), sum = $('.sum'), stage = $('.stage'), ans = $('.ans'), heroSay = $('.hero .say');
-  const steps = $$('.step'), says = $$('.step .say'), toggle = $('.switch');
-  const decks = [['.deck-net', 1, 2], ['.deck-switch', 3, 4], ['.deck-learn', 5, 5], ['.deck-clock', 6, 6]].map(([s, a, b]) => [$(s), a, b]);
-  const statuses = $$('.deck-net .status, .deck-switch .status'), idle = statuses[0].textContent, note = $('#clock-note');
-  const tell = s => statuses.forEach(p => { p.textContent = s; });
-  const CAP = 'It learned multiplication up to 99 × 99, so larger numbers become 99.';
-  const SHOW = [[456, 789, 0], [805, 317, 1], [73, 68, 2], [999, 1, 0], [42, 500, 1], [12, 12, 2]];
-  let G, A = {}, B = {}, hole, step = -1, off = false, spin = 0, to = new Float32Array(N), cur = new Float32Array(N), near = new Float32Array(N), px = new Float32Array(N), py = new Float32Array(N);
-  const learnSay = $('.learn .say');
-  let start = -1e9, result = null, shown = true, user = false, capped = false, turn = 0, nextAt = 0, fold = 0, foldTo = 0, morph = 0, epoch = 0, epochTo = 0, lines = 0;
-  let clock = 0, prevClock = 0, clockAt = -1e9, clockNext = 0, clockUser = false, hover = -1, mouse = null, dim = 0, born = 0;
-
-  function measure() {
-    G = fit(cv); const { w, h } = G, narrow = innerWidth <= 896;
-    const r = narrow ? Math.min(w * 0.46, h * (h < 640 ? 0.18 : 0.215)) : Math.min(h * 0.385, w * 0.225), y = narrow ? r + 10 : h * 0.44;
-    A = { x: narrow ? w / 2 : w * 0.7, y, r }; B = { x: narrow ? w / 2 : w * 0.3, y, r };
-    hole = opening(heroSay, steps[0]);
-    for (const [k, v] of [['--ax', A.x], ['--bx', B.x], ['--ay', y], ['--r', r], ['--deck', y + r + (narrow ? 8 : 16)]]) stage.style.setProperty(k, `${v}px`);
-    onScroll();
-  }
-  function run(a, b, op, say) {
-    result = { a, b, op, ...think(a, b, op, off ? BAD : -1) };
-    for (let i = 0; i < N; i++) to[i] = Math.min(1, result.act[i] / (D.max[i] * 0.6 || 1)) ** 0.5;
-    start = performance.now(); shown = false;
-    $$('.stage .q').forEach(q => { q.textContent = `${a} ${SIGN[op]} ${b}`; }); ans.textContent = '';
-    $('#a').value = a; $('#b').value = b;
-    $$('[data-op]').forEach(x => x.setAttribute('aria-pressed', +x.dataset.op === op));
-    if (reduced.matches || paused) { cur.set(to); reveal(); }
-    if (say) $('#live').textContent = `The network answers ${result.value}`;
-  }
-  function reveal() {
-    shown = true;
-    const wrong = result.value !== result.truth;
-    ans.textContent = String(result.value).replace('-', '−');
-    sum.classList.toggle('wrong', wrong);
-    if (!reduced.matches) ans.animate([{ opacity: 0, transform: 'scale(0.94)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: OUT });
-    tell(capped ? CAP : wrong ? `Wrong. The right answer is ${result.truth}.` : step === 3 || step === 4 ? 'Correct.' : idle);
-  }
-  function setOff(v) { off = v; toggle.setAttribute('aria-checked', !v); }
-
-  function enter(s) {
-    const was = step; step = s; user = capped = false;
-    decks.forEach(([el, a, b]) => el.classList.toggle('on', s >= a && s <= b));
-    sum.classList.toggle('on', s > 0 && s < 5);
-    const wasOff = off; setOff(s === 4);
-    if (s >= 2 && s <= 4) { if (was < 2 || was > 4 || off !== wasOff) run(99, 1, 0); }
-    else if (s < 2 && (was > 1 || was < 0)) { run(...SHOW[turn % SHOW.length]); nextAt = performance.now() + 3400; }
-    if (s === 6) { clockUser = false; pick(0); clockNext = performance.now() + 4200; }
-  }
-  function pick(i) {
-    prevClock = clock; clock = i; clockAt = performance.now();
-    $$('[data-clock]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.clock === i));
-    const k = D.clocks[i];
-    note.textContent = `Here, adding 1 turns the hand ${k} ${k === 1 ? 'step' : 'steps'} out of 97.`;
-  }
-
-  function onScroll() {
-    const vh = innerHeight, narrow = innerWidth <= 896, top = stage.getBoundingClientRect().top;
-    const gone = -(top - (vh - G.h));
-    foldTo = clamp((gone / vh - 0.08) / 0.62);
-    heroSay.style.opacity = clamp(1.25 - gone / vh * 4.2);
-    let s = 0;
-    if (foldTo > 0.75) says.forEach((el, i) => { if (i && el.getBoundingClientRect().top < vh * (narrow ? 0.9 : 0.72)) s = i; });
-    if (foldTo > 0.75 && s === 0) s = 1;
-    const r = steps[5].getBoundingClientRect(), p = clamp((vh * 0.2 - r.top) / (r.height - vh * 1.05));
-    epochTo = p < 0.2 ? p / 0.2 * 600 : p < 0.75 ? 600 + (p - 0.2) / 0.55 * 500 : 1100 + (p - 0.75) / 0.25 * 1900;
-    if (s === 6) epochTo = 3000;
-    if (s !== step) enter(s);
-  }
-
-  /* ---------- Controls ---------- */
-  function mine(op = result.op) {
-    user = true; capped = false;
-    const max = op === 2 ? 99 : 999, read = id => clamp(parseInt($(id).value.replace(/\D/g, '') || 0, 10), 0, max);
-    const over = op === 2 && (+$('#a').value > 99 || +$('#b').value > 99);
-    run(read('#a'), read('#b'), op, true);
-    capped = over; if (over) tell(CAP);
-  }
-  $('.deck-net').onsubmit = e => { e.preventDefault(); mine(); };
-  $$('.try input').forEach(i => { i.onfocus = () => { user = true; i.select(); }; i.onchange = () => mine(); });
-  $$('[data-op]').forEach(b => { b.onclick = () => mine(+b.dataset.op); });
-  $$('[data-clock]').forEach(b => { b.onclick = () => { clockUser = true; pick(+b.dataset.clock); }; });
-  toggle.onclick = () => { setOff(!off); run(99, 1, 0, true); };
-  const pause = $('.pause'), showPause = () => { pause.classList.toggle('play', paused); pause.setAttribute('aria-label', paused ? 'Play motion' : 'Pause motion'); };
-  pause.onclick = () => { paused = !paused; showPause(); }; showPause();
-
-  const JOB = ['additions', 'subtractions', 'multiplications'];
-  function probe(e) {
-    const r = cv.getBoundingClientRect(); mouse = { x: e.clientX - r.left, y: e.clientY - r.top, fine: e.pointerType === 'mouse' };
-    if (step < 1 || step > 4) return;
-    let best = -1, bd = A.r * 0.045;
-    for (let i = 0; i < N; i++) { const d = Math.hypot(px[i] - mouse.x, py[i] - mouse.y); if (d < bd) { bd = d; best = i; } }
-    if (best === hover) return;
-    hover = best;
-    const p = pref[best];
-    if (shown) tell(best < 0 ? result.value === result.truth ? idle : `Wrong. The right answer is ${result.truth}.` : p === 3 ? `Layer 2, neuron ${best - 512} never fires.` : `Layer ${best < 512 ? 1 : 2}, neuron ${best % 512} fires for ${D.rates[p][best]}% of ${JOB[p]}.`);
-  }
-  stage.addEventListener('pointermove', probe); cv.addEventListener('pointerdown', probe);
-  stage.addEventListener('pointerleave', () => { mouse = null; hover = -1; });
-
-  /* ---------- Drawing ---------- */
   const petal = (cx, x, y, len, wid, th, alpha, fill) => { cx.globalAlpha = alpha; cx.fillStyle = fill; cx.beginPath(); cx.ellipse(x, y, len, wid, th, 0, TAU); cx.fill(); };
-  const alive = () => !paused && !reduced.matches;
+  /* A flower remembers which petals are lit. A new sum spreads from the middle outwards. */
+  const flower = () => {
+    const f = { to: new Float32Array(N), cur: new Float32Array(N), start: -1e9 };
+    f.run = r => { for (let i = 0; i < N; i++) f.to[i] = Math.min(1, r.act[i] / (D.max[i] * 0.6 || 1)) ** 0.5; f.start = performance.now(); if (paused) f.cur.set(f.to); };
+    f.step = (i, now, dt) => {
+      const on = now - f.start - ringOf[i] * 45;
+      if (on > 0) f.cur[i] += (f.to[i] - f.cur[i]) * (1 - Math.exp(-dt * 9));
+      return on > 0 && on < 900 && !paused ? Math.exp(-on / 170) * f.to[i] : 0;
+    };
+    return f;
+  };
+  const SHOW = [[456, 789, 0], [805, 317, 1], [73, 68, 2], [999, 1, 0], [42, 500, 1], [12, 12, 2]];
+  let spin = 0;
 
-  function frame(now, dt) {
-    const { cx, w, h } = G, quick = reduced.matches, still = !alive();
-    born ||= now;
-    if (!still) spin += dt * 0.02;
-    if (!still && step < 2 && !user && now > nextAt) { run(...SHOW[++turn % SHOW.length]); nextAt = now + 3400; }
-    if (!still && step === 6 && !clockUser && now > clockNext) { pick((clock + 1) % 3); clockNext = now + 4200; }
-    if (!shown && now - start > 900) reveal();
-    const go = (v, t, rate) => quick ? t : v + (t - v) * (1 - Math.exp(-dt * rate));
-    fold = quick ? +(foldTo > 0.4) : go(fold, foldTo, 14);
-    morph = quick ? +(step > 4) : clamp(morph + dt / 1.1 * (step > 4 ? 1 : -1));
-    // On wide screens the words wait until the petals have moved out of their place
-    learnSay.style.opacity = innerWidth > 896 ? clamp((morph - 0.5) / 0.2) : '';
-    lines = go(lines, +(step === 6), 3); dim = go(dim, +(step === 3 || step === 4), 5); epoch = go(epoch, epochTo, 9);
-    cx.clearRect(0, 0, w, h);
-    const m = inOut(morph), C = { x: lerp(A.x, B.x, m), y: A.y }, R = A.r * 0.96, wide = fold < 0.999;
-
-    /* where each of the 97 numbers sits */
-    let pts = null;
-    if (morph > 0) {
-      const E = D.epochs; let i = 0; while (i < E.length - 2 && E[i + 1] < epoch) i++;
-      const t = clamp((epoch - E[i]) / (E[i + 1] - E[i])), k = quick ? 1 : inOut(clamp((now - clockAt) / 1200)), f = finals;
-      pts = stages[i].map((p, n) => {
-        let q = mix(p, stages[i + 1][n], t);
-        if (lines > 0.002) q = mix(q, mix(f[prevClock][n], f[clock][n], k), step === 6 ? 1 : lines);
-        return [B.x + q[0] * R * 0.92, B.y + q[1] * R * 0.92];
-      });
-      if (lines > 0.01) {
-        cx.lineWidth = 1.25; cx.globalAlpha = lines * m * 0.75;
-        for (let n = 0; n < P; n++) { const p = pts[n], q = pts[(n + 1) % P]; cx.strokeStyle = wheel[n]; cx.beginPath(); cx.moveTo(p[0], p[1]); cx.lineTo(q[0], q[1]); cx.stroke(); }
-      }
-    }
-
-    /* petals: a wide ring around the headline folds into the flower; later, every tenth one becomes a number */
-    const bad = 512 + BAD; let badAt = null;
-    for (let i = 0; i < N; i++) {
-      const on = now - start - ringOf[i] * 45;
-      if (quick) cur[i] = to[i]; else if (on > 0) cur[i] += (to[i] - cur[i]) * (1 - Math.exp(-dt * 9));
-      const flash = on > 0 && on < 900 && !quick ? Math.exp(-on / 170) * to[i] : 0;
-      const isNum = i % 10 === 0 && i / 10 < P, n = i / 10;
-      if (!isNum && m >= 1) continue;
-      const t = wide ? inOut(clamp(fold * 1.35 - ringOf[i] / 15.7 * 0.35)) : 1;
-      const th = angOf[i] + spin + (wide ? Math.sin(t * Math.PI) * 0.3 : 0);
-      let u = radOf[i] * R, x = C.x + Math.cos(th) * u * (1 + flash * 0.025), y = C.y + Math.sin(th) * u * (1 + flash * 0.025), alphaIn = 1;
-      if (t < 1) {
-        const [wx, wy, wu] = wideAt(hole, i, th), b = quick ? 1 : out(clamp((now - born - 60 - ringOf[i] * 26) / 700)), g = lerp(0.93, 1, b);
-        x = lerp(hole.x + (wx - hole.x) * g, x, t); y = lerp(hole.y + (wy - hole.y) * g, y, t); u = lerp(wu * 0.92, u, t); alphaIn = lerp(b, 1, t);
-      }
-      px[i] = x; py[i] = y;
-      const reach = mouse && mouse.fine && m < 0.1 ? clamp(1 - Math.hypot(x - mouse.x, y - mouse.y) / (60 + 60 * (1 - t))) : 0;
-      near[i] = go(near[i], reach, 10);
-      const a = i === bad ? Math.max(cur[i], step === 3 ? 1 : 0) : Math.max(cur[i], near[i] * 0.8) * (1 - dim * 0.72);
-      let len = u * (0.03 + 0.022 * a + 0.03 * flash) * (1 + near[i] * 0.3), wid = u * (0.02 + 0.017 * a + 0.02 * flash) * (1 + near[i] * 0.3), alpha = (0.16 + 0.84 * Math.min(1, a + flash)) * alphaIn;
-      let fill = pref[i] === 3 ? DIM : a + flash > 0.03 ? CSS[pref[i]] : DIM;
-      if (i === bad) badAt = [x, y];
-      if (isNum && pts) {
-        x += (pts[n][0] - x) * m; y += (pts[n][1] - y) * m;
-        const dot = R * 0.018; len += (dot - len) * m; wid += (dot - wid) * m; alpha += (1 - alpha) * m;
-        if (m > 0.5) fill = wheel[n];
-      } else if (m) { alpha *= 1 - m; len *= 1 - m * 0.4; wid *= 1 - m * 0.4; x += (x - C.x) * m * 0.3; y += (y - C.y) * m * 0.3; }
-      if (alpha < 0.01) continue;
-      petal(cx, x, y, len, wid, th, alpha, fill);
-      if (i === hover && m < 0.1 && t === 1) { cx.globalAlpha = 1; cx.strokeStyle = '#f3f6ec'; cx.lineWidth = 2; cx.beginPath(); cx.arc(x, y, len * 1.7, 0, TAU); cx.stroke(); }
-    }
-
-    /* the neuron behind 99 + 1 */
-    if (dim > 0.02 && badAt && m < 0.5) {
-      const [x, y] = badAt, beat = still ? 0 : (now / 1600) % 1, rr = Math.max(R * 0.05, 11), left = x > C.x;
-      cx.globalAlpha = dim * (1 - m * 2); cx.strokeStyle = '#f3f6ec'; cx.lineWidth = 2;
-      cx.beginPath(); cx.arc(x, y, rr, 0, TAU); cx.stroke();
-      if (off) { cx.beginPath(); cx.moveTo(x - rr * 0.7, y + rr * 0.7); cx.lineTo(x + rr * 0.7, y - rr * 0.7); cx.stroke(); }
-      else if (!still) { cx.globalAlpha *= 1 - beat; cx.beginPath(); cx.arc(x, y, rr * (1 + out(beat) * 1.4), 0, TAU); cx.stroke(); }
-      const text = off ? 'Neuron 121, off' : 'Neuron 121', s = Math.max(14, R * 0.05);
-      cx.font = `600 ${s}px "Public Sans", sans-serif`; cx.textAlign = left ? 'right' : 'left'; cx.textBaseline = 'middle';
-      const tw = cx.measureText(text).width, tx = x + (left ? -1 : 1) * (rr + 14);
-      cx.globalAlpha = dim * 0.92 * (1 - m * 2); cx.fillStyle = '#0d2b24'; cx.beginPath(); cx.roundRect(left ? tx - tw - 8 : tx - 8, y - s, tw + 16, s * 2, s); cx.fill();
-      cx.globalAlpha = dim * (1 - m * 2); cx.fillStyle = '#f3f6ec'; cx.fillText(text, tx, y + 1);
-    }
-
-    /* number labels on the clock */
-    if (lines > 0.05 && pts) {
-      cx.font = `500 ${Math.max(12, R * 0.044)}px "Public Sans", sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#f3f6ec'; cx.globalAlpha = lines * m;
-      for (let n = 0; n < P; n += 10) { const dx = pts[n][0] - B.x, dy = pts[n][1] - B.y, l = Math.hypot(dx, dy) || 1; cx.fillText(n, pts[n][0] + dx / l * R * 0.075, pts[n][1] + dy / l * R * 0.075); }
-    }
-    cx.globalAlpha = 1;
-
-    if (step === 5) {
-      const [s, un] = at(D.curve, epoch), pc = v => `${Math.floor(v * 100 + 1e-6)}%`;
-      $('#ep').textContent = Math.round(epoch); $('#seen').textContent = pc(s); $('#unseen').textContent = pc(un);
-      till.setAttribute('width', epoch / 3000 * 400);
-    }
-  }
-
-  measure(); new ResizeObserver(measure).observe(sky); document.fonts?.ready.then(measure);
-  whileSeen(stage, frame);
-  addEventListener('scroll', onScroll, { passive: true });
-
-  /* ---------- Contact: the petals come back, and copying the address sends a wave through them ---------- */
+  /* ---------- On the lid: the same network as a sticker, and trains on the metro map ---------- */
   (() => {
-    const cv = $('#ring'), words = $('.contact .say'), copy = $('.copy'), label = $('span', copy);
-    let g, o, seenAt = 0, waveAt = -1e9, back;
-    const place = () => { g = fit(cv); o = opening(words, cv.parentElement); };
-    new ResizeObserver(place).observe(cv); document.fonts?.ready.then(place);
+    const cv = $('.open .s-flower canvas'), f = flower(); let g, k = 0, next = 0;
+    const place = () => { g = fit(cv); }; new ResizeObserver(place).observe(cv); place();
+    f.run(think(...SHOW[0])); f.cur.set(f.to);
+    const { stations: S, lines } = window.SITE?.metro ?? {}, box = $('.open .s-metro'), trains = [];
+    if (S) {
+      const e = 1.378, xs = S.map(s => s[1]), ys = S.map(s => s[2]), x0 = Math.min(...xs) - e, y0 = Math.min(...ys) - e;
+      box.insertAdjacentHTML('beforeend', `<svg class="trains" viewBox="${x0} ${y0} ${Math.max(...xs) - x0 + e} ${Math.max(...ys) - y0 + e}" aria-hidden="true"></svg>`);
+      lines.forEach((l, n) => {
+        const cutAt = l.findIndex(i => S[i][3]), pts = (cutAt < 0 ? l : l.slice(0, cutAt)).map(i => [S[i][1], S[i][2]]); if (pts.length < 3) return;
+        const far = [0]; pts.forEach((q, i) => { if (i) far.push(far[i - 1] + Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1])); });
+        for (const o of n < 2 ? [0.1, 0.62] : [0.3]) { const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); c.setAttribute('r', 0.62); $('.trains', box).append(c); trains.push({ c, pts, far, at: o * 2 * far.at(-1) }); }
+      });
+    }
+    const ride = t => {
+      const L = t.far.at(-1), d = t.at % (2 * L), s = d > L ? 2 * L - d : d; let i = 1; while (i < t.far.length - 1 && t.far[i] < s) i++;
+      const u = (s - t.far[i - 1]) / (t.far[i] - t.far[i - 1] || 1), [a, b] = [t.pts[i - 1], t.pts[i]];
+      t.c.setAttribute('cx', lerp(a[0], b[0], u).toFixed(2)); t.c.setAttribute('cy', lerp(a[1], b[1], u).toFixed(2));
+    };
+    trains.forEach(ride);
     whileSeen(cv, (now, dt) => {
-      if (!g) return;
-      const { cx, w, h } = g, r = cv.getBoundingClientRect(), quick = reduced.matches;
-      if (!seenAt && r.top < innerHeight * 0.6) seenAt = now;
-      if (alive()) spin += dt * 0.02;
-      cx.clearRect(0, 0, w, h);
+      if (!paused) { spin += dt * 0.05; if (now > next) { if (next) f.run(think(...SHOW[++k % SHOW.length])); next = now + 2600; } trains.forEach(t => { t.at += dt * 2.2; ride(t); }); }
+      const { cx, w, h } = g, R = w * 0.44; cx.clearRect(0, 0, w, h);
       for (let i = 0; i < N; i++) {
-        const b = quick ? 1 : seenAt ? out(clamp((now - seenAt - ringOf[i] * 26) / 700)) : 0;
-        if (!b) continue;
-        const on = now - waveAt - ringOf[i] * 40, wave = on > 0 && on < 1200 && !quick ? Math.exp(-on / 260) : 0;
-        const th = angOf[i] + spin, [x, y, u] = wideAt(o, i, th), k = lerp(0.93, 1, b) + wave * 0.02, a = Math.min(1, to[i] + wave);
-        petal(cx, o.x + (x - o.x) * k, o.y + (y - o.y) * k, u * 0.92 * (0.03 + 0.022 * a + 0.008 * wave), u * 0.92 * (0.02 + 0.017 * a + 0.006 * wave), th, (0.16 + 0.84 * a) * b, pref[i] === 3 || a < 0.03 ? DIM : CSS[pref[i]]);
+        const fl = f.step(i, now, dt), a = Math.min(1, f.cur[i] + fl), u = radOf[i] * R, th = angOf[i] + spin;
+        petal(cx, w / 2 + Math.cos(th) * u, h / 2 + Math.sin(th) * u, u * (0.031 + 0.024 * a), u * (0.021 + 0.018 * a), th, 0.2 + 0.8 * a, pref[i] === 3 || a < 0.03 ? DIM : CSS[pref[i]]);
       }
       cx.globalAlpha = 1;
     });
-    copy.onclick = async () => {
-      let ok = true;
-      try { await navigator.clipboard.writeText($('.email').textContent); } catch { ok = false; }
-      if (ok) waveAt = performance.now();
-      else getSelection().selectAllChildren($('.email'));
-      label.textContent = ok ? 'Address copied' : 'Press Ctrl+C';
-      clearTimeout(back); back = setTimeout(() => { label.textContent = 'Copy address'; }, 2400);
-    };
   })();
+
+  /* ---------- The lab: the flower beside the three parts of the capstone ---------- */
+  const cv = $('#net'), lab = $('.lab'), sum = $('.sum'), ans = $('.ans'), status = $('.status'), toggle = $('.switch'), ask = $('.ask'), blocks = $$('.block'), slider = $('#epoch');
+  const IDLE = status.textContent, CAP = 'It learned multiplication up to 99 × 99, so larger numbers become 99.';
+  const CLOCK = 'Each dot is a number from 0 to 96. After training, adding 1 moves the hand to the next dot.';
+  const TELL = () => part === 2 ? CLOCK : result.capped ? CAP : result.value !== result.truth ? `Wrong. The right answer is ${result.truth}.` : part ? 'Correct.' : IDLE;
+  const f = flower(), px = new Float32Array(N), py = new Float32Array(N);
+  let G, part = -1, off = false, result, shown = true, user = false, turnNo = 0, nextAt = 0, hover = -1;
+  let morph = 0, dim = 0, epoch = 0, want = 0, auto = 0;
+
+  /* 97 numbers, scaled to fill the view at each stage of training */
+  const P = 97, fitPts = pts => { const m = 1.32 * pts.reduce((s, q) => s + Math.hypot(...q), 0) / pts.length; return pts.map(q => { const s = Math.max(m, Math.hypot(...q) / 1.1); return [q[0] / s, q[1] / s]; }); };
+  const stages = D.k1.map(fitPts), wheel = Array.from({ length: P }, (_, i) => { const t = i / P * 3, k = Math.floor(t); return css(mix(COL[k], COL[(k + 1) % 3], t - k)); });
+  const at = (arr, e) => { let i = 0; while (i < arr.length - 2 && arr[i + 1][0] < e) i++; const a = arr[i], b = arr[i + 1], t = clamp((e - a[0]) / (b[0] - a[0])); return [lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; };
+
+  function run(a, b, op, say, capped) {
+    result = { a, b, op, capped, ...think(a, b, op, off ? BAD : -1) }; f.run(result); shown = false;
+    $('.q', sum).textContent = `${a} ${SIGN[op]} ${b}`; ans.textContent = ''; $('#a').value = a; $('#b').value = b;
+    $$('.ops button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.op === op));
+    if (paused) reveal();
+    if (say) $('#live').textContent = `The network answers ${result.value}`;
+  }
+  function reveal() {
+    shown = true; ans.textContent = String(result.value).replace('-', '−'); sum.classList.toggle('wrong', result.value !== result.truth);
+    if (!paused) ans.animate([{ opacity: 0, transform: 'scale(0.94)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: OUT });
+    status.textContent = TELL();
+  }
+  function setOff(v) { off = v; toggle.setAttribute('aria-checked', !v); ask.classList.toggle('right', v); $('.big-says').textContent = v ? '100' : '0'; }
+  function enter(n) {
+    part = n; user = false; hover = -1;
+    lab.classList.toggle('sums', n === 0); lab.classList.toggle('clocks', n === 2);
+    if (n === 0) { run(...SHOW[turnNo % SHOW.length]); nextAt = performance.now() + 3400; }
+    if (n === 1) run(99, 1, 0);
+    if (n === 2) { status.textContent = CLOCK; if (!auto) { auto = performance.now(); if (paused) { auto = -1; want = epoch = 3000; } } }
+  }
+  const pick = () => { const h = innerHeight * (phone.matches ? 0.72 : 0.5); let n = 0; blocks.forEach((b, i) => { if (b.getBoundingClientRect().top < h) n = i; }); if (n !== part) enter(n); };
+  onScroll.push(pick);
+
+  const mine = (op = result.op) => {
+    user = true;
+    const max = op === 2 ? 99 : 999, read = id => parseInt($(id).value.replace(/\D/g, '') || 0, 10), a = read('#a'), b = read('#b');
+    run(Math.min(a, max), Math.min(b, max), op, true, a > max || b > max);
+  };
+  $('.try').onsubmit = e => { e.preventDefault(); mine(); };
+  $$('.try input').forEach(i => { i.onfocus = () => { user = true; i.select(); }; i.onchange = () => mine(); });
+  $$('.ops button').forEach(b => { b.onclick = () => mine(+b.dataset.op); });
+  toggle.onclick = () => { setOff(!off); run(99, 1, 0, true); };
+  slider.oninput = () => { auto = -1; want = +slider.value; };
+
+  const JOB = ['additions', 'subtractions', 'multiplications'];
+  const probe = e => {
+    if (part === 2 || !G) return;
+    const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top; let best = -1, bd = G.w * 0.024;
+    for (let i = 0; i < N; i++) { const d = Math.hypot(px[i] - mx, py[i] - my); if (d < bd) { bd = d; best = i; } }
+    if (best === hover) return;
+    hover = best; const q = pref[best];
+    if (shown) status.textContent = best < 0 ? TELL() : q === 3 ? `Layer 2, neuron ${best - 512} never fires.` : `Layer ${best < 512 ? 1 : 2}, neuron ${best % 512} fires for ${D.rates[q][best]}% of ${JOB[q]}.`;
+  };
+  cv.addEventListener('pointermove', probe); cv.addEventListener('pointerdown', probe);
+  cv.addEventListener('pointerleave', () => { hover = -1; if (shown) status.textContent = TELL(); });
+
+  const pace = t => t < 0.2 ? t / 0.2 * 600 : t < 0.75 ? 600 + (t - 0.2) / 0.55 * 500 : 1100 + (t - 0.75) / 0.25 * 1900;
+  function frame(now, dt) {
+    const { cx, w, h } = G, quick = paused, C = w / 2, R = w * 0.455, go = (v, t, rate) => quick ? t : v + (t - v) * (1 - Math.exp(-dt * rate));
+    if (!paused && part === 0 && !user && now > nextAt) { run(...SHOW[++turnNo % SHOW.length]); nextAt = now + 3400; }
+    if (!shown && now - f.start > 900) reveal();
+    if (part === 2 && auto > 0) { const t = (now - auto - 700) / 7000; want = pace(clamp(t)); slider.value = want; if (t >= 1) auto = -1; }
+    morph = quick ? +(part === 2) : clamp(morph + dt / 0.9 * (part === 2 ? 1 : -1)); dim = go(dim, +(part === 1), 5); epoch = go(epoch, want, 12);
+    cx.clearRect(0, 0, w, h);
+    const m = inOut(morph), ring = m * clamp((epoch - 850) / 200), bad = 512 + BAD; let pts = null, badAt;
+    if (m > 0) {
+      const E = D.epochs; let i = 0; while (i < E.length - 2 && E[i + 1] < epoch) i++;
+      const t = clamp((epoch - E[i]) / (E[i + 1] - E[i]));
+      pts = stages[i].map((q, n) => { const v = mix(q, stages[i + 1][n], t); return [C + v[0] * R * 0.85, C + v[1] * R * 0.85]; });
+      if (ring > 0.01) {
+        cx.lineWidth = 1.25;
+        for (let n = 0; n < P; n++) { const a = pts[n], b = pts[(n + 1) % P]; cx.globalAlpha = ring * 0.6; cx.strokeStyle = wheel[n]; cx.beginPath(); cx.moveTo(...a); cx.lineTo(...b); cx.stroke(); }
+        const T = paused ? 12 : now / 700, n = Math.floor(T) % P, [hx, hy] = mix(pts[n], pts[(n + 1) % P], inOut(clamp((T % 1) * 2.4)));
+        cx.globalAlpha = ring; cx.strokeStyle = cx.fillStyle = INK; cx.lineWidth = Math.max(3, R * 0.014); cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(C, C); cx.lineTo(lerp(C, hx, 0.9), lerp(C, hy, 0.9)); cx.stroke(); cx.beginPath(); cx.arc(C, C, R * 0.03, 0, TAU); cx.fill();
+      }
+    }
+    /* Every tenth petal becomes a number when the clock takes over */
+    for (let i = 0; i < N; i++) {
+      const flash = f.step(i, now, dt), num = i % 10 === 0 && i / 10 < P, n = i / 10;
+      if (!num && m >= 1) continue;
+      const th = angOf[i] + spin * 0.4, u = radOf[i] * R; let x = C + Math.cos(th) * u * (1 + flash * 0.025), y = C + Math.sin(th) * u * (1 + flash * 0.025);
+      px[i] = x; py[i] = y;
+      const a = i === bad ? Math.max(f.cur[i], part === 1 && !off ? 1 : 0) : f.cur[i] * (1 - dim * 0.72);
+      let len = u * (0.031 + 0.023 * a + 0.03 * flash), wid = u * (0.021 + 0.017 * a + 0.02 * flash), alpha = 0.18 + 0.82 * Math.min(1, a + flash), fill = pref[i] === 3 || a + flash < 0.03 ? DIM : CSS[pref[i]];
+      if (i === bad) badAt = [x, y];
+      if (num && pts) { const dot = R * 0.02; x += (pts[n][0] - x) * m; y += (pts[n][1] - y) * m; len += (dot - len) * m; wid += (dot - wid) * m; alpha += (1 - alpha) * m; if (m > 0.5) fill = wheel[n]; }
+      else if (m) { alpha *= 1 - m; len *= 1 - m * 0.4; wid *= 1 - m * 0.4; x += (x - C) * m * 0.12; y += (y - C) * m * 0.12; }
+      if (alpha > 0.01) petal(cx, x, y, len, wid, th, alpha, fill);
+      if (i === hover && m < 0.1) { cx.globalAlpha = 1; cx.strokeStyle = INK; cx.lineWidth = 2; cx.beginPath(); cx.arc(x, y, len * 1.7, 0, TAU); cx.stroke(); }
+    }
+    if (!paused) spin += dt * 0.05;
+    /* The neuron behind 99 + 1 */
+    if (dim > 0.02 && m < 0.5) {
+      const [x, y] = badAt, beat = paused ? 0 : (now / 1600) % 1, rr = Math.max(R * 0.05, 11), left = x > C, k = dim * (1 - m * 2);
+      cx.globalAlpha = k; cx.strokeStyle = INK; cx.lineWidth = 2; cx.beginPath(); cx.arc(x, y, rr, 0, TAU); cx.stroke();
+      if (off) { cx.beginPath(); cx.moveTo(x - rr * 0.7, y + rr * 0.7); cx.lineTo(x + rr * 0.7, y - rr * 0.7); cx.stroke(); }
+      else if (!paused) { cx.globalAlpha = k * (1 - beat); cx.beginPath(); cx.arc(x, y, rr * (1 + out(beat) * 1.4), 0, TAU); cx.stroke(); }
+      const text = off ? 'Neuron 121, off' : 'Neuron 121', s = Math.max(14, R * 0.052); cx.font = `600 ${s}px ${FONT}`; cx.textAlign = left ? 'right' : 'left'; cx.textBaseline = 'middle';
+      const tw = cx.measureText(text).width, tx = x + (left ? -1 : 1) * (rr + 16);
+      cx.globalAlpha = k; cx.fillStyle = INK; cx.beginPath(); cx.roundRect(left ? tx - tw - 9 : tx - 9, y - s * 0.95, tw + 18, s * 1.9, 6); cx.fill(); cx.fillStyle = '#15171a'; cx.fillText(text, tx, y + 1);
+    }
+    if (ring > 0.05) {
+      cx.font = `600 ${Math.max(12, R * 0.05)}px ${FONT}`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = INK; cx.globalAlpha = ring;
+      for (let n = 0; n < P; n += 10) { const dx = pts[n][0] - C, dy = pts[n][1] - C, l = Math.hypot(dx, dy) || 1; cx.fillText(n, pts[n][0] + dx / l * R * 0.075, pts[n][1] + dy / l * R * 0.075); }
+    }
+    cx.globalAlpha = 1;
+    if (part === 2) { const [s, u] = at(D.curve, epoch), pc = v => `${Math.floor(v * 100 + 1e-6)}%`; $('#ep').textContent = Math.round(epoch); $('#seen').textContent = pc(s); $('#unseen').textContent = pc(u); }
+  }
+  setOff(false); new ResizeObserver(() => { G = fit(cv); }).observe(cv); G = fit(cv); pick(); whileSeen(cv, frame);
 })();
